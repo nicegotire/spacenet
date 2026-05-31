@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>SpaceNet</title>
+  <link rel="stylesheet" href="css site.css">
+  
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <img src="site/image/Gemini_Generated_Image_mwwrz6mwwrz6mwwr.png" alt="Logo" class="logo" />
+      <div class="brand-text">
+        <span class="brand-title">SpaceNet</span>
+        <span class="brand-subtitle">Station vidéo spatiale</span>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="all">Toutes</button>
+      <button class="tab" data-tab="favorites">Favoris</button>
+    </nav>
+    <button id="localLoginBtn" class="auth-btn">Connexion</button>
+    <button id="localSignupBtn" class="auth-btn">Créer un compte</button>
+  </header>
+  <div class="search-panel">
+    <label class="search-box" for="videoSearch">
+      <span class="search-label">Rechercher</span>
+      <input id="videoSearch" type="search" placeholder="Titre ou description..." autocomplete="off" />
+      <span class="search-glow"></span>
+    </label>
+  </div>
+  <div class="hero">
+    <div class="card-row">
+      <div class="card" data-id="video1" data-type="video" data-src="site/video/ma-video.mp4">
+        <button class="favorite-btn" aria-label="Ajouter aux favoris">☆</button>
+        <img class="card-preview" src="site/image/video-preview.png" alt="Aperçu vidéo">
+        <h2>Joyca</h2>
+        <p>Tiktok m'a fait acheter ça ! (j'ai failli tout faire cramer) #11</p>
+      </div>
+      <div class="card" data-id="video2" data-type="video" data-src="site/video/ma-video-2.mp4">
+        <button class="favorite-btn" aria-label="Ajouter aux favoris">☆</button>
+        <img class="card-preview" src="site/image/video-preview-2.png" alt="Aperçu vidéo">
+        <h2>Djilsi</h2>
+        <p>Sommes-nous des bons acteurs ? SILENCE PLATEAU 3 (ft Joyca & Seb)</p>
+      </div>
+      <div class="card" data-id="video3" data-type="video" data-src="site/video/ma-video-3.mp4">
+        <button class="favorite-btn" aria-label="Ajouter aux favoris">☆</button>
+        <img class="card-preview" src="site/image/video-preview-3.png" alt="Aperçu vidéo">
+        <h2>Maxime Biaggi</h2>
+        <p>Qui fera le meilleur film en 1h avec des inconnus ? (ft Billy, Freddy)</p>
+      </div>
+      <div class="card" data-id="video4" data-type="video" data-src="site/video/ma-video-4.mp4">
+        <button class="favorite-btn" aria-label="Ajouter aux favoris">☆</button>
+        <img class="card-preview" src="site/image/video-preview-4.png" alt="Aperçu vidéo">
+        <h2>Maxime Biaggi</h2>
+        <p>Qui fera le meilleur film d'action avec des inconnus ?</p>
+      </div>
+      <div class="card" data-id="video5" data-type="video" data-src="site/video/ma-video-5.mp4">
+        <button class="favorite-btn" aria-label="Ajouter aux favoris">☆</button>
+        <img class="card-preview" src="site/image/video-preview-5.png" alt="Aperçu vidéo">
+        <h2>Djilsi</h2>
+        <p>Sommes-nous des bons acteurs ? SILENCE PLATEAU 2 (ft Théodort & Maxime Biaggi)</p>
+      </div>
+      <div class="card" data-id="video6" data-type="video" data-src="site/video/ma-video-6.mp4">
+        <button class="favorite-btn" aria-label="Ajouter aux favoris">☆</button>
+        <img class="card-preview" src="site/image/video-preview-6.png" alt="Aperçu vidéo">
+        <h2>Auteur</h2>
+        <p>Titre</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="noResults" class="no-results" hidden>Aucune vidéo trouvée.</div>
+
+  <div id="mediaModal" class="modal" hidden>
+    <div class="modal-content">
+      <button id="closeModal">✕</button>
+      <button id="lightModeToggle" class="light-toggle">Plein écran léger</button>
+      <div id="mediaContainer"></div>
+    </div>
+  </div>
+  <div id="contextTooltip" hidden></div>
+  <div id="authModal" class="auth-modal" hidden>
+    <div class="auth-modal-content">
+      <button id="closeAuthModal" class="close-auth">✕</button>
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth="login">Connexion</button>
+        <button class="auth-tab" data-auth="signup">Créer un compte</button>
+      </div>
+      <form id="authForm">
+        <label>
+          Email
+          <input id="authEmail" type="email" placeholder="ton@mail.com" required />
+        </label>
+        <label>
+          Mot de passe
+          <input id="authPassword" type="password" placeholder="Mot de passe" required />
+        </label>
+        <div id="authError" class="auth-error" hidden></div>
+        <button type="submit" class="auth-submit">Valider</button>
+      </form>
+    </div>
+  </div>
+  <script>
+    const cards = document.querySelectorAll('.card');
+    const modal = document.getElementById('mediaModal');
+    const mediaContainer = document.getElementById('mediaContainer');
+    const closeModal = document.getElementById('closeModal');
+
+    modal.classList.remove('show');
+    modal.hidden = true;
+
+    const tooltip = document.getElementById('contextTooltip');
+    let resumePositions = JSON.parse(localStorage.getItem('resumePositions') || '{}');
+    let currentVideoId = null;
+    let currentVideoElement = null;
+
+    function saveResumePositions() {
+      localStorage.setItem('resumePositions', JSON.stringify(resumePositions));
+    }
+
+    cards.forEach(card => {
+      card.addEventListener('click', () => {
+        const type = card.dataset.type;
+        const src = card.dataset.src;
+        mediaContainer.innerHTML = '';
+        currentVideoId = card.dataset.id;
+        // no visual resume note per user preference
+        if (type === 'image') {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = 'Contenu';
+          mediaContainer.appendChild(img);
+        } else if (type === 'video') {
+          const video = document.createElement('video');
+          video.src = src;
+          video.controls = true;
+          video.autoplay = true;
+          video.playsInline = true;
+          // restore saved position if present
+          const savedTime = resumePositions[currentVideoId];
+          video.addEventListener('loadedmetadata', () => {
+            if (savedTime && savedTime < video.duration - 2) {
+              video.currentTime = savedTime;
+              // resume note intentionally left blank per user request
+            }
+          });
+          video.addEventListener('timeupdate', () => {
+            resumePositions[currentVideoId] = video.currentTime;
+            saveResumePositions();
+          });
+          video.addEventListener('ended', () => {
+            delete resumePositions[currentVideoId];
+            saveResumePositions();
+          });
+          currentVideoElement = video;
+          mediaContainer.appendChild(video);
+        }
+        modal.classList.add('show');
+        modal.hidden = false;
+      });
+
+      card.addEventListener('contextmenu', event => {
+        event.preventDefault();
+        const description = card.dataset.description || card.querySelector('p')?.textContent || 'Pas de description définie.';
+        tooltip.textContent = description;
+        const offset = 14;
+        const maxWidth = 320;
+        let left = event.clientX + offset;
+        let top = event.clientY + offset;
+        if (left + maxWidth > window.innerWidth) {
+          left = window.innerWidth - maxWidth - offset;
+        }
+        if (top + 120 > window.innerHeight) {
+          top = Math.max(offset, event.clientY - 120 - offset);
+        }
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+        tooltip.hidden = false;
+      });
+    });
+
+    const searchInput = document.getElementById('videoSearch');
+    const noResults = document.getElementById('noResults');
+    const tabs = document.querySelectorAll('.tab');
+    
+    const localLoginBtn = document.getElementById('localLoginBtn');
+    const localSignupBtn = document.getElementById('localSignupBtn');
+    const authModal = document.getElementById('authModal');
+    const closeAuthModal = document.getElementById('closeAuthModal');
+    const authTabs = document.querySelectorAll('.auth-tab');
+    const authForm = document.getElementById('authForm');
+    const authEmail = document.getElementById('authEmail');
+    const authPassword = document.getElementById('authPassword');
+    const authError = document.getElementById('authError');
+    const lightToggle = document.getElementById('lightModeToggle');
+    const favoriteButtons = document.querySelectorAll('.favorite-btn');
+    let activeTab = 'all';
+    let authMode = 'login';
+    let favorites = new Set();
+    const users = JSON.parse(localStorage.getItem('siteUsers') || '{}');
+    let currentUser = localStorage.getItem('currentUser') || null;
+
+    
+
+    function saveUsers() {
+      localStorage.setItem('siteUsers', JSON.stringify(users));
+    }
+
+    function loadFavoritesForCurrentUser() {
+      favorites.clear();
+      if (currentUser && users[currentUser] && Array.isArray(users[currentUser].favorites)) {
+        users[currentUser].favorites.forEach(id => favorites.add(id));
+      }
+    }
+
+    function saveFavoritesForCurrentUser() {
+      if (!currentUser) return;
+      users[currentUser].favorites = Array.from(favorites);
+      saveUsers();
+    }
+
+    // Prevent closing the page when the user is not logged in
+    let unloadProtected = false;
+    function beforeUnloadHandler(e) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+    function toggleUnloadProtection() {
+      if (!currentUser && !unloadProtected) {
+        window.addEventListener('beforeunload', beforeUnloadHandler);
+        unloadProtected = true;
+      } else if (currentUser && unloadProtected) {
+        window.removeEventListener('beforeunload', beforeUnloadHandler);
+        unloadProtected = false;
+      }
+    }
+
+    function setCurrentUser(email) {
+      currentUser = email;
+      if (email) {
+        localStorage.setItem('currentUser', email);
+      } else {
+        localStorage.removeItem('currentUser');
+      }
+      updateAuthState();
+      toggleUnloadProtection();
+      loadFavoritesForCurrentUser();
+      updateFavoriteButtons();
+    }
+
+    function validateEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    function validatePassword(password) {
+      return password.length >= 8;
+    }
+
+    function setAuthError(message) {
+      authError.textContent = message;
+      authError.hidden = false;
+    }
+
+    function clearAuthError() {
+      authError.textContent = '';
+      authError.hidden = true;
+    }
+
+    function updateAuthState() {
+      if (currentUser) {
+        localLoginBtn.textContent = `Déconnecter ${currentUser}`;
+        localSignupBtn.textContent = 'Créer un compte';
+      } else {
+        localLoginBtn.textContent = 'Connexion';
+        localSignupBtn.textContent = 'Créer un compte';
+      }
+    }
+
+    function showAuthModal(mode) {
+      authMode = mode;
+      authTabs.forEach(tab => tab.classList.toggle('active', tab.dataset.auth === mode));
+      authForm.querySelector('button[type="submit"]').textContent = mode === 'login' ? 'Se connecter' : 'Créer mon compte';
+      authEmail.value = '';
+      authPassword.value = '';
+      clearAuthError();
+      authModal.hidden = false;
+    }
+
+    function hideAuthModal() {
+      authModal.hidden = true;
+    }
+
+    function signUp(email, password) {
+      if (!validateEmail(email)) {
+        setAuthError('Veuillez entrer une adresse email valide.');
+        return false;
+      }
+      if (!validatePassword(password)) {
+        setAuthError('Le mot de passe doit contenir au moins 8 caractères.');
+        return false;
+      }
+      if (users[email]) {
+        setAuthError('Cet email est déjà utilisé. Essayez de vous connecter.');
+        return false;
+      }
+      users[email] = { password, favorites: [] };
+      saveUsers();
+      setCurrentUser(email);
+      hideAuthModal();
+      return true;
+    }
+
+    function logIn(email, password) {
+      if (!validateEmail(email)) {
+        setAuthError('Veuillez entrer une adresse email valide.');
+        return false;
+      }
+      if (!users[email]) {
+        setAuthError('Aucun compte trouvé avec cet email.');
+        return false;
+      }
+      if (users[email].password !== password) {
+        setAuthError('Mot de passe incorrect. Veuillez réessayer.');
+        return false;
+      }
+      setCurrentUser(email);
+      hideAuthModal();
+      toggleUnloadProtection();
+      return true;
+    }
+
+    
+
+    function saveFavorites() {
+      // kept for backward compatibility — save into current user's favorites
+      saveFavoritesForCurrentUser();
+    }
+
+    function updateFavoriteButtons() {
+      favoriteButtons.forEach(btn => {
+        const card = btn.closest('.card');
+        if (!card) return;
+        const id = card.dataset.id;
+        btn.textContent = favorites.has(id) ? '★' : '☆';
+        btn.classList.toggle('active', favorites.has(id));
+      });
+    }
+
+    function filterCards() {
+      const query = searchInput.value.trim().toLowerCase();
+      let visibleCount = 0;
+
+      cards.forEach(card => {
+        const title = card.querySelector('h2')?.textContent.toLowerCase() || '';
+        const description = card.querySelector('p')?.textContent.toLowerCase() || '';
+        const isFavorite = favorites.has(card.dataset.id);
+        const matchQuery = query === '' || title.includes(query) || description.includes(query);
+        const matchTab = activeTab === 'all' || (activeTab === 'favorites' && isFavorite);
+        const visible = matchQuery && matchTab;
+        card.style.display = visible ? 'block' : 'none';
+        if (visible) visibleCount += 1;
+      });
+
+      noResults.hidden = visibleCount > 0 || (query === '' && activeTab === 'all');
+      if (activeTab === 'favorites' && visibleCount === 0) {
+        noResults.hidden = false;
+        noResults.textContent = query === '' ? 'Aucun favori pour le moment.' : 'Aucun favori ne correspond à cette recherche.';
+      } else {
+        noResults.textContent = 'Aucune vidéo trouvée.';
+      }
+    }
+
+    function setActiveTab(tabName) {
+      activeTab = tabName;
+      tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.tab === tabName));
+      filterCards();
+    }
+
+    updateFavoriteButtons();
+    setActiveTab('all');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => setActiveTab(tab.dataset.tab));
+    });
+
+    localLoginBtn.addEventListener('click', () => {
+      if (currentUser) {
+        if (confirm('Voulez-vous vous déconnecter ?')) {
+          setCurrentUser(null);
+        }
+        return;
+      }
+      showAuthModal('login');
+    });
+
+    localSignupBtn.addEventListener('click', () => {
+      showAuthModal('signup');
+    });
+
+    authTabs.forEach(tab => {
+      tab.addEventListener('click', () => showAuthModal(tab.dataset.auth));
+    });
+
+    closeAuthModal.addEventListener('click', hideAuthModal);
+    authModal.addEventListener('click', event => {
+      if (event.target === authModal) {
+        hideAuthModal();
+      }
+    });
+
+    authForm.addEventListener('submit', event => {
+      event.preventDefault();
+      clearAuthError();
+      const email = authEmail.value.trim();
+      const password = authPassword.value;
+      if (authMode === 'login') {
+        logIn(email, password);
+      } else {
+        signUp(email, password);
+      }
+    });
+
+    updateAuthState();
+    toggleUnloadProtection();
+    loadFavoritesForCurrentUser();
+    updateFavoriteButtons();
+
+    favoriteButtons.forEach(btn => {
+      btn.addEventListener('click', event => {
+        event.stopPropagation();
+        if (!currentUser) {
+          showAuthModal('login');
+          return;
+        }
+        const card = btn.closest('.card');
+        if (!card) return;
+        const id = card.dataset.id;
+        if (favorites.has(id)) {
+          favorites.delete(id);
+        } else {
+          favorites.add(id);
+        }
+        updateFavoriteButtons();
+        saveFavoritesForCurrentUser();
+        filterCards();
+      });
+    });
+
+    
+
+    lightToggle.addEventListener('click', () => {
+      const isLight = modal.classList.toggle('light-fullscreen');
+      lightToggle.textContent = isLight ? 'Quitter plein écran' : 'Plein écran léger';
+    });
+
+    searchInput.addEventListener('input', filterCards);
+    filterCards();
+
+    document.addEventListener('click', () => {
+      tooltip.hidden = true;
+    });
+
+    closeModal.addEventListener('click', () => {
+      modal.classList.remove('show', 'light-fullscreen');
+      modal.hidden = true;
+      mediaContainer.innerHTML = '';
+      lightToggle.textContent = 'Plein écran léger';
+      currentVideoElement = null;
+    });
+  </script>
+</body>
+</html>
+
